@@ -11,7 +11,7 @@ const LEVELS = [
 ];
 const shuffle = a => { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; };
 function shuffleWith(a,random){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
-function solutionGrid(random=Math.random){
+function buildSolution(random){
  const grid=Array.from({length:9},()=>Array(9).fill(0));
  const rowUsed=Array.from({length:9},()=>new Set()),colUsed=Array.from({length:9},()=>new Set()),boxUsed=Array.from({length:9},()=>new Set());
  const boxOf=(r,c)=>Math.floor(r/3)*3+Math.floor(c/3);
@@ -36,6 +36,24 @@ function solutionGrid(random=Math.random){
  }
  fill();
  return grid;
+}
+function solutionVariety(grid){
+ let score=0;
+ for(let band=0;band<3;band++){
+  const vertical=new Set(),horizontal=new Set();
+  for(let c=0;c<9;c++)vertical.add([grid[band*3][c],grid[band*3+1][c],grid[band*3+2][c]].sort((a,b)=>a-b).join(''));
+  for(let r=0;r<3;r++)for(let stack=0;stack<3;stack++)horizontal.add(grid[band*3+r].slice(stack*3,stack*3+3).sort((a,b)=>a-b).join(''));
+  score+=vertical.size*10+horizontal.size;
+ }
+ return score;
+}
+function solutionGrid(random=Math.random){
+ let best=buildSolution(random),bestScore=solutionVariety(best);
+ for(let i=1;i<12;i++){
+  const candidate=buildSolution(random),score=solutionVariety(candidate);
+  if(score>bestScore){best=candidate;bestScore=score;}
+ }
+ return best;
 }
 function createPuzzle(level){const solution=solutionGrid();const board=clone(solution);shuffle(Array.from({length:81},(_,i)=>i)).slice(0,81-level.clues).forEach(i=>board[Math.floor(i/9)][i%9]=0);return {solution,board};}
 const clone=b=>b.map(r=>[...r]); const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
