@@ -59,7 +59,7 @@ function createPuzzle(level){const solution=solutionGrid();const board=clone(sol
 const clone=b=>b.map(r=>[...r]); const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function seededRandom(seed){let x=seed>>>0;return()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function seededShuffle(a,random){return shuffleWith(a,random);}
-function dailyPuzzleFor(date){const seed=Number(date.replaceAll('-',''))||1;const random=seededRandom(seed);const solution=buildSolution(random);const board=clone(solution);seededShuffle(Array.from({length:81},(_,i)=>i),random).slice(0,47).forEach(i=>board[Math.floor(i/9)][i%9]=0);return{solution,board};}
+function dailyPuzzleFor(date){const seed=Number(date.replaceAll('-',''))||1;const random=seededRandom(seed);const solution=solutionGrid(random);const board=clone(solution);seededShuffle(Array.from({length:81},(_,i)=>i),random).slice(0,47).forEach(i=>board[Math.floor(i/9)][i%9]=0);return{solution,board};}
 const newGameId=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 const localDateKey=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 const readDailyCompletions=()=>{try{return JSON.parse(localStorage.getItem('sudoku-daily-completed')||'{}')}catch{return{}}};
