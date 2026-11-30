@@ -10,12 +10,38 @@ const LEVELS = [
   { id: 'Extreme', label: 'Экстремальный', clues: 22, emoji: '🥵', unlock: 5, requirement: 'Пройдите 5 экспертных игр, чтобы разблокировать' },
 ];
 const shuffle = a => { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; };
-function solutionGrid(){const groups=shuffle([0,1,2]);const rows=groups.flatMap(g=>shuffle([0,1,2]).map(n=>g*3+n));const cols=shuffle([0,1,2]).flatMap(g=>shuffle([0,1,2]).map(n=>g*3+n));const nums=shuffle([1,2,3,4,5,6,7,8,9]);return rows.map(r=>cols.map(c=>nums[(r*3+Math.floor(r/3)+c)%9]));}
-function createPuzzle(level){const solution=solutionGrid();const board=solution.map(r=>[...r]);shuffle(Array.from({length:81},(_,i)=>i)).slice(0,81-level.clues).forEach(i=>board[Math.floor(i/9)][i%9]=0);return {solution,board};}
+function shuffleWith(a,random){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function solutionGrid(random=Math.random){
+ const grid=Array.from({length:9},()=>Array(9).fill(0));
+ const rowUsed=Array.from({length:9},()=>new Set()),colUsed=Array.from({length:9},()=>new Set()),boxUsed=Array.from({length:9},()=>new Set());
+ const boxOf=(r,c)=>Math.floor(r/3)*3+Math.floor(c/3);
+ function fill(){
+  let best=null,bestCandidates=null,ties=0;
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+   if(grid[r][c])continue;
+   const box=boxOf(r,c),available=[];
+   for(let n=1;n<=9;n++)if(!rowUsed[r].has(n)&&!colUsed[c].has(n)&&!boxUsed[box].has(n))available.push(n);
+   if(!available.length)return false;
+   if(!bestCandidates||available.length<bestCandidates.length){best=[r,c];bestCandidates=available;ties=1;}
+   else if(available.length===bestCandidates.length){ties++;if(random()<1/ties){best=[r,c];bestCandidates=available;}}
+  }
+  if(!best)return true;
+  const [r,c]=best,box=boxOf(r,c);
+  for(const n of shuffleWith(bestCandidates,random)){
+   grid[r][c]=n;rowUsed[r].add(n);colUsed[c].add(n);boxUsed[box].add(n);
+   if(fill())return true;
+   grid[r][c]=0;rowUsed[r].delete(n);colUsed[c].delete(n);boxUsed[box].delete(n);
+  }
+  return false;
+ }
+ fill();
+ return grid;
+}
+function createPuzzle(level){const solution=solutionGrid();const board=clone(solution);shuffle(Array.from({length:81},(_,i)=>i)).slice(0,81-level.clues).forEach(i=>board[Math.floor(i/9)][i%9]=0);return {solution,board};}
 const clone=b=>b.map(r=>[...r]); const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function seededRandom(seed){let x=seed>>>0;return()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
-function seededShuffle(a,random){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
-function dailyPuzzleFor(date){const seed=Number(date.replaceAll('-',''))||1;const random=seededRandom(seed);const groups=seededShuffle([0,1,2],random);const rows=groups.flatMap(g=>seededShuffle([0,1,2],random).map(n=>g*3+n));const cols=seededShuffle([0,1,2],random).flatMap(g=>seededShuffle([0,1,2],random).map(n=>g*3+n));const nums=seededShuffle([1,2,3,4,5,6,7,8,9],random);const solution=rows.map(r=>cols.map(c=>nums[(r*3+Math.floor(r/3)+c)%9]));const board=clone(solution);seededShuffle(Array.from({length:81},(_,i)=>i),random).slice(0,47).forEach(i=>board[Math.floor(i/9)][i%9]=0);return{solution,board};}
+function seededShuffle(a,random){return shuffleWith(a,random);}
+function dailyPuzzleFor(date){const seed=Number(date.replaceAll('-',''))||1;const random=seededRandom(seed);const solution=solutionGrid(random);const board=clone(solution);seededShuffle(Array.from({length:81},(_,i)=>i),random).slice(0,47).forEach(i=>board[Math.floor(i/9)][i%9]=0);return{solution,board};}
 const newGameId=()=>window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 const localDateKey=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 const readDailyCompletions=()=>{try{return JSON.parse(localStorage.getItem('sudoku-daily-completed')||'{}')}catch{return{}}};
