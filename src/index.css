@@ -187,3 +187,5 @@ html.telegram-mini-app,html.telegram-mini-app body,html.telegram-mini-app #root{
 .hex-pause button,.hex-result button{border:0;border-radius:9px;background:#315eb5;color:white;padding:10px 18px}
 .hex-result{position:fixed;inset:0}
 @media(min-width:700px){.hex-app{max-width:640px;margin:0 auto}.hex-pad button{height:48px}}
+
+.hex-notes{font-size:clamp(4px,1vw,7px);line-height:1.1;overflow-wrap:anywhere;color:#9eacd0}
