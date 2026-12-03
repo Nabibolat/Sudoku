@@ -202,3 +202,6 @@ html.telegram-mini-app,html.telegram-mini-app body,html.telegram-mini-app #root{
 .hex-tools .hint-art svg{width:32px;height:32px}
 .hex-tools .hint-art i{position:absolute;right:-8px;top:-5px;border-radius:10px;background:#3569c8;color:#fff;font-size:10px;font-style:normal;font-weight:700;line-height:16px;min-width:16px;text-align:center;padding:0 3px}
 .hex-pad button.symbol-complete,.hex-pad button:disabled{opacity:.28;color:#788196}
+
+/* Incorrect Hexadoku entries must remain visibly red even while selected or matched. */
+.hex-cell.incorrect,.hex-cell.hex-match.incorrect{color:#ff4848!important;background:#48252b!important;box-shadow:inset 0 0 0 1px #ff5555!important}
