@@ -87,15 +87,14 @@ function hexSolutionCandidate(random=Math.random){
 function hexSolutionVariety(grid){
  let score=0;
  for(let band=0;band<4;band++){
-  const vertical=new Set(),horizontal=new Set();
+  const vertical=new Set();
   for(let c=0;c<16;c++)vertical.add(grid.slice(band*4,band*4+4).map(row=>row[c]).sort().join(''));
-  for(let r=0;r<16;r++)horizontal.add(grid[r].slice(0,16).reduce((acc,v,c)=>c%4===0?acc+'|'+v:acc+v,''));
-  score+=vertical.size*4;
-  for(let stack=0;stack<4;stack++){
-   const blockRows=new Set();
-   for(let r=0;r<16;r++)blockRows.add(grid[r].slice(stack*4,stack*4+4).sort().join(''));
-   score+=blockRows.size;
-  }
+  score+=vertical.size;
+ }
+ for(let stack=0;stack<4;stack++){
+  const horizontal=new Set();
+  for(let r=0;r<16;r++)horizontal.add(grid[r].slice(stack*4,stack*4+4).sort().join(''));
+  score+=horizontal.size;
  }
  return score;
 }
