@@ -58,9 +58,55 @@ function solutionGrid(random=Math.random){
 function createPuzzle(level){const solution=solutionGrid();const board=clone(solution);shuffle(Array.from({length:81},(_,i)=>i)).slice(0,81-level.clues).forEach(i=>board[Math.floor(i/9)][i%9]=0);return {solution,board};}
 const HEX_LEVELS=[{id:'H16-Easy',label:'Лёгкий',clues:160},{id:'H16-Medium',label:'Средний',clues:145},{id:'H16-Hard',label:'Сложный',clues:130},{id:'H16-Expert',label:'Эксперт',clues:115}];
 const HEX_SYMBOLS=['1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G'];
-function hexSolutionCandidate(){const bands=shuffle([0,1,2,3]),stacks=shuffle([0,1,2,3]);const rows=bands.flatMap(b=>shuffle([0,1,2,3]).map(r=>b*4+r));const cols=stacks.flatMap(b=>shuffle([0,1,2,3]).map(c=>b*4+c));const symbols=shuffle(HEX_SYMBOLS);return rows.map(r=>cols.map(c=>symbols[(r*4+Math.floor(r/4)+c)%16]));}
-function hexSolutionVariety(grid){let score=0;for(let band=0;band<4;band++){const sets=new Set();for(let c=0;c<16;c++)sets.add(grid.slice(band*4,band*4+4).map(row=>row[c]).sort().join(''));score+=sets.size*4;}for(let stack=0;stack<4;stack++){const sets=new Set();for(let r=0;r<16;r++)sets.add(grid[r].slice(stack*4,stack*4+4).sort().join(''));score+=sets.size*4;}return score;}
-function hexSolution(){let best=hexSolutionCandidate(),bestScore=hexSolutionVariety(best);for(let i=1;i<32;i++){const candidate=hexSolutionCandidate(),score=hexSolutionVariety(candidate);if(score>bestScore){best=candidate;bestScore=score;}}return best;}
+function hexSolutionCandidate(random=Math.random){
+ const grid=Array.from({length:16},()=>Array(16).fill(-1));
+ const rowUsed=Array.from({length:16},()=>new Set()),colUsed=Array.from({length:16},()=>new Set()),boxUsed=Array.from({length:16},()=>new Set());
+ const boxOf=(r,c)=>Math.floor(r/4)*4+Math.floor(c/4);
+ function fill(){
+  let best=null,bestCandidates=null,ties=0;
+  for(let r=0;r<16;r++)for(let c=0;c<16;c++){
+   if(grid[r][c]!==-1)continue;
+   const box=boxOf(r,c),available=[];
+   for(let n=0;n<16;n++)if(!rowUsed[r].has(n)&&!colUsed[c].has(n)&&!boxUsed[box].has(n))available.push(n);
+   if(!available.length)return false;
+   if(!bestCandidates||available.length<bestCandidates.length){best=[r,c];bestCandidates=available;ties=1;}
+   else if(available.length===bestCandidates.length){ties++;if(random()<1/ties){best=[r,c];bestCandidates=available;}}
+  }
+  if(!best)return true;
+  const [r,c]=best,box=boxOf(r,c);
+  for(const n of shuffleWith(bestCandidates,random)){
+   grid[r][c]=n;rowUsed[r].add(n);colUsed[c].add(n);boxUsed[box].add(n);
+   if(fill())return true;
+   grid[r][c]=-1;rowUsed[r].delete(n);colUsed[c].delete(n);boxUsed[box].delete(n);
+  }
+  return false;
+ }
+ if(!fill())throw new Error('Не удалось сгенерировать Hexadoku 16×16');
+ return grid.map(row=>row.map(n=>HEX_SYMBOLS[n]));
+}
+function hexSolutionVariety(grid){
+ let score=0;
+ for(let band=0;band<4;band++){
+  const vertical=new Set(),horizontal=new Set();
+  for(let c=0;c<16;c++)vertical.add(grid.slice(band*4,band*4+4).map(row=>row[c]).sort().join(''));
+  for(let r=0;r<16;r++)horizontal.add(grid[r].slice(0,16).reduce((acc,v,c)=>c%4===0?acc+'|'+v:acc+v,''));
+  score+=vertical.size*4;
+  for(let stack=0;stack<4;stack++){
+   const blockRows=new Set();
+   for(let r=0;r<16;r++)blockRows.add(grid[r].slice(stack*4,stack*4+4).sort().join(''));
+   score+=blockRows.size;
+  }
+ }
+ return score;
+}
+function hexSolution(){
+ let best=hexSolutionCandidate(),bestScore=hexSolutionVariety(best);
+ for(let i=1;i<32;i++){
+  const candidate=hexSolutionCandidate(),score=hexSolutionVariety(candidate);
+  if(score>bestScore){best=candidate;bestScore=score;}
+ }
+ return best;
+}
 function createHexPuzzle(level){const solution=hexSolution(),board=clone(solution);shuffle(Array.from({length:256},(_,i)=>i)).slice(0,256-level.clues).forEach(i=>board[Math.floor(i/16)][i%16]='');return{solution,board};}
 const clone=b=>b.map(r=>[...r]); const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function seededRandom(seed){let x=seed>>>0;return()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
