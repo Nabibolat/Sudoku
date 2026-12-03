@@ -192,3 +192,13 @@ html.telegram-mini-app,html.telegram-mini-app body,html.telegram-mini-app #root{
 
 .hex-cell.hex-match{background:#344a70;color:#b9ccff;font-weight:700;box-shadow:inset 0 0 0 1px #6f91d5}
 .hex-cell.hex-match.given{color:#d5e0ff}
+
+
+.hex-tools button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;color:#cbd2e1;font-size:11px}
+.hex-tools button svg{width:32px;height:32px;stroke-width:1.8}
+.hex-tools button.active{color:#8eabff;background:#293b5c;border-radius:10px}
+.hex-tools button:disabled{opacity:.35}
+.hex-tools .hint-art{position:relative;display:inline-flex}
+.hex-tools .hint-art svg{width:32px;height:32px}
+.hex-tools .hint-art i{position:absolute;right:-8px;top:-5px;border-radius:10px;background:#3569c8;color:#fff;font-size:10px;font-style:normal;font-weight:700;line-height:16px;min-width:16px;text-align:center;padding:0 3px}
+.hex-pad button.symbol-complete,.hex-pad button:disabled{opacity:.28;color:#788196}
