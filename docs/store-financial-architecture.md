@@ -83,3 +83,29 @@ Telegram's official instructions: https://core.telegram.org/bots/payments-stars
 - `store_record_refund(bigint, text, text)`
 
 These are backend-only building blocks. The Telegram webhook/invoice Edge Function and frontend checkout wiring are intentionally not activated in this phase.
+
+
+## Edge Functions — Stars checkout foundation
+
+Deployed Supabase Edge Functions:
+
+- `telegram-store` — validates Telegram Mini App `initData` (HMAC + auth_date), derives the Telegram user ID from the signed payload, reads server-side store configuration, creates a financial quote through `store_create_quote`, asks Telegram Bot API for an XTR invoice link, then marks the quote as invoiced. Client-provided user IDs and prices are ignored.
+- `telegram-store-webhook` — validates `X-Telegram-Bot-Api-Secret-Token`; handles `pre_checkout_query`, `successful_payment`, and `refunded_payment`; calls the transactional RPCs; and requests a Stars refund for extra successful charges recorded as payment exceptions.
+
+Security and rollout state:
+
+- Both functions are deployed with gateway JWT verification disabled because they perform their own authentication: signed Telegram `initData` for the store endpoint and the Telegram webhook secret header for the webhook endpoint.
+- `TELEGRAM_BOT_TOKEN` is read from the existing Supabase Edge Function secret; its value is never stored in the repository or returned to the client.
+- Add a new Edge Function secret named `TELEGRAM_WEBHOOK_SECRET` before registering the webhook. Until then, the webhook fails closed with HTTP 503. Do not put this secret in source control.
+- The Telegram webhook has NOT been registered with Bot API. No live invoice has been created or paid as part of this deployment.
+- `sales_enabled=false` and `reward_rate_usd_per_star=NULL` remain unchanged. The store endpoint returns a closed-store response before quote creation or invoice issuance.
+- `crypto_payouts_enabled=false`; there is no wallet signer or crypto payout worker.
+
+Frontend:
+
+- Store product cards now call `telegram-store` rather than pretending checkout is available.
+- The UI displays the server-returned cashback amount before opening an invoice, when the backend is eventually enabled.
+- Current server configuration blocks purchase requests, so the UI shows the closed-store reason and does not open Telegram checkout.
+- The permanent entitlement remains `applies_to='any'`.
+
+Before launch, test the full sequence with a controlled Telegram test bot/account: valid and invalid initData, disabled-store rejection, quote ownership, XTR amount mismatch, duplicate pre-checkout, duplicate successful update, second distinct charge against a reusable invoice, refund success/failure, and entitlement reversal. Only after these tests and a separate review should the webhook be registered and sales considered for enablement.
