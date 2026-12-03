@@ -280,6 +280,24 @@ begin
     raise exception 'PRODUCT_ALREADY_OWNED';
   end if;
 
+  perform pg_advisory_xact_lock(p_player_telegram_id, p_product_number::integer);
+
+  update public.store_quotes
+  set status = 'expired'
+  where player_telegram_id = p_player_telegram_id
+    and product_number = p_product_number
+    and status = 'pending'
+    and expires_at <= now();
+
+  if exists (
+    select 1 from public.store_quotes
+    where player_telegram_id = p_player_telegram_id
+      and product_number = p_product_number
+      and status = 'invoiced'
+  ) then
+    raise exception 'INVOICE_ALREADY_ACTIVE';
+  end if;
+
   select * into cfg
   from public.store_financial_settings
   where id = true;
@@ -431,7 +449,16 @@ begin
     player_telegram_id, product_number, purchase_id, is_permanent, applies_to
   ) values (
     q.player_telegram_id, q.product_number, v_purchase.id, true, 'any'
-  );
+  )
+  on conflict (player_telegram_id, product_number) do update
+  set purchase_id = excluded.purchase_id,
+      unlocked_at = now(),
+      revoked_at = null
+  where public.gold_unlocks.revoked_at is not null;
+
+  if not found then
+    raise exception 'PRODUCT_ALREADY_OWNED';
+  end if;
 
   insert into public.cashback_ledger (purchase_id, player_telegram_id, amount_usd, status)
   values (v_purchase.id, q.player_telegram_id, q.cashback_usd, 'accrued');
@@ -550,8 +577,14 @@ begin
     'purchase_id', p.id,
     'entitlement_revoked', true,
     'crypto_recovery_required', exists (
-      select 1 from public.crypto_payouts cp
-      where cp.source_id = p.id and cp.status in ('submitted', 'confirmed')
+      select 1
+      from public.crypto_payouts cp
+      left join public.cashback_ledger cb
+        on cp.source_type = 'cashback' and cp.source_id = cb.id
+      left join public.referral_ledger rl
+        on cp.source_type = 'referral' and cp.source_id = rl.id
+      where (cb.purchase_id = p.id or rl.purchase_id = p.id)
+        and cp.status in ('submitted', 'confirmed')
     )
   );
 end;
