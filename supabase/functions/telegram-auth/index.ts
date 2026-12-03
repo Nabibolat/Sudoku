@@ -125,14 +125,16 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const [games, wins, best, history] = await Promise.all([
+    const [games, wins, hardWinsCount, expertWinsCount, best, history] = await Promise.all([
       admin.from("game_results").select("id", { count: "exact", head: true }).eq("telegram_id", telegramId),
       admin.from("game_results").select("id", { count: "exact", head: true }).eq("telegram_id", telegramId).eq("won", true),
+      admin.from("game_results").select("id", { count: "exact", head: true }).eq("telegram_id", telegramId).eq("won", true).eq("level", "Hard"),
+      admin.from("game_results").select("id", { count: "exact", head: true }).eq("telegram_id", telegramId).eq("won", true).eq("level", "Expert"),
       admin.from("game_results").select("duration_seconds").eq("telegram_id", telegramId).eq("won", true).order("duration_seconds", { ascending: true }).limit(1).maybeSingle(),
       admin.from("game_results").select("level,won,duration_seconds,mistakes,daily_date,created_at").eq("telegram_id", telegramId).order("created_at", { ascending: false }).limit(500),
     ]);
-    if (games.error || wins.error || best.error || history.error) {
-      console.error("Player stats query failed:", games.error?.message, wins.error?.message, best.error?.message, history.error?.message);
+    if (games.error || wins.error || hardWinsCount.error || expertWinsCount.error || best.error || history.error) {
+      console.error("Player stats query failed:", games.error?.message, wins.error?.message, hardWinsCount.error?.message, expertWinsCount.error?.message, best.error?.message, history.error?.message);
       return response({ error: "Could not load player statistics" }, 500);
     }
     const rows = history.data || [];
@@ -194,6 +196,8 @@ Deno.serve(async (req: Request) => {
         wins: winsCount,
         losses: gamesPlayed - winsCount,
         win_rate: gamesPlayed ? Math.round((winsCount / gamesPlayed) * 100) : 0,
+        hard_wins: hardWinsCount.count || 0,
+        expert_wins: expertWinsCount.count || 0,
         best_time_seconds: best.data?.duration_seconds ?? null,
       },
       achievements,
