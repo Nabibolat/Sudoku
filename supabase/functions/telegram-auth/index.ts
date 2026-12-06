@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const startParam = params.get("start_param") || "";
-    const referralMatch = /^ref_([1-9]\\d*)$/.exec(startParam);
+    const referralMatch = /^ref_([1-9]\d*)$/.exec(startParam);
     if (referralMatch) {
       const referrerId = referralMatch[1];
       if (referrerId !== telegramId) {
