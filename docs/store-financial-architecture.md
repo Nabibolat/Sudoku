@@ -109,3 +109,13 @@ Frontend:
 - The permanent entitlement remains `applies_to='any'`.
 
 Before launch, test the full sequence with a controlled Telegram test bot/account: valid and invalid initData, disabled-store rejection, quote ownership, XTR amount mismatch, duplicate pre-checkout, duplicate successful update, second distinct charge against a reusable invoice, refund success/failure, and entitlement reversal. Only after these tests and a separate review should the webhook be registered and sales considered for enablement.
+
+
+## Friends invitations and referral attribution
+
+- The Friends card calls Telegram Mini Apps `switchInlineQuery('invite_<telegram_id>', ['users'])` to open Telegram's native private-chat picker. The user then taps the returned Sudoku inline result to send the invitation; Telegram does not send a message merely because a chat was selected.
+- Bot inline mode must be enabled once with `/setinline` in @BotFather. The inline handler validates that the query's inviter ID matches the Telegram sender and returns a localized invitation containing the main Mini App deep link `https://t.me/<bot_username>?startapp=ref_<telegram_id>`.
+- `telegram-store-webhook` now handles `inline_query` updates in addition to the existing payment updates. The webhook is still not registered with Telegram until `TELEGRAM_WEBHOOK_SECRET` is configured and Bot API `setWebhook` is called.
+- Register the webhook with the URL `https://ukqsdjtivydtrvhvjsvg.supabase.co/functions/v1/telegram-store-webhook`, a `secret_token` matching the Supabase Edge Function secret `TELEGRAM_WEBHOOK_SECRET`, and `allowed_updates` containing `message`, `pre_checkout_query`, and `inline_query`. Keep the bot token and webhook secret out of source control and chat.
+- On a signed Mini App auth request, `telegram-auth` reads `start_param`, validates the `ref_<telegram_id>` shape, rejects self-referrals, verifies the referrer profile exists, and inserts the first attribution into `store_referrals`. The invited account's first attribution is immutable because the insert ignores conflicts on `invited_telegram_id`.
+- The production frontend must also be deployed before the new Friends button behavior is available to players.
