@@ -98,6 +98,29 @@ Deno.serve(async (req: Request) => {
       return response({ error: "Could not save player profile" }, 500);
     }
 
+    const startParam = params.get("start_param") || "";
+    const referralMatch = /^ref_([1-9]\\d*)$/.exec(startParam);
+    if (referralMatch) {
+      const referrerId = referralMatch[1];
+      if (referrerId !== telegramId) {
+        const { data: referrer, error: referrerError } = await admin
+          .from("player_profiles")
+          .select("telegram_id")
+          .eq("telegram_id", referrerId)
+          .maybeSingle();
+        if (referrerError) {
+          console.error("Referral lookup failed:", referrerError.message);
+        } else if (referrer) {
+          const { error: referralError } = await admin.from("store_referrals").upsert({
+            invited_telegram_id: telegramId,
+            referrer_telegram_id: referrerId,
+            referral_code: startParam,
+          }, { onConflict: "invited_telegram_id", ignoreDuplicates: true });
+          if (referralError) console.error("Referral attribution failed:", referralError.message);
+        }
+      }
+    }
+
     const result = body?.result;
     if (result !== undefined && result !== null) {
       const validId = typeof result.game_id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.game_id);
