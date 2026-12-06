@@ -30,6 +30,46 @@ async function botApi<T>(method: string, body: Record<string, unknown>): Promise
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+async function answerInviteInlineQuery(db: ReturnType<typeof createClient>, query: Record<string, any>) {
+  const fromId = String(query.from?.id || "");
+  const queryText = typeof query.query === "string" ? query.query.trim() : "";
+  const match = /^invite_([1-9]\\d*)$/.exec(queryText);
+  if (!/^[1-9]\\d*$/.test(fromId) || !match || match[1] !== fromId) {
+    await botApi<boolean>("answerInlineQuery", {
+      inline_query_id: String(query.id || ""), results: [], cache_time: 0, is_personal: true,
+    });
+    return;
+  }
+  const { data: profile, error } = await db.from("player_profiles")
+    .select("telegram_id").eq("telegram_id", fromId).maybeSingle();
+  if (error) throw error;
+  if (!profile) {
+    await botApi<boolean>("answerInlineQuery", {
+      inline_query_id: String(query.id || ""), results: [], cache_time: 0, is_personal: true,
+    });
+    return;
+  }
+  const bot = await botApi<{ username?: string }>("getMe", {});
+  if (!bot.username) throw new Error("Telegram bot username is unavailable");
+  const inviteUrl = `https://t.me/${bot.username}?startapp=ref_${fromId}`;
+  const isRussian = String(query.from?.language_code || "").toLowerCase().startsWith("ru");
+  const message = isRussian
+    ? `Присоединяйся ко мне в Sudoku! Решай головоломки и соревнуйся со мной.\\n\\nОткрой игру по моей ссылке: ${inviteUrl}`
+    : `Join me on Sudoku! Solve puzzles and compete with me.\\n\\nOpen the game with my invite link: ${inviteUrl}`;
+  await botApi<boolean>("answerInlineQuery", {
+    inline_query_id: String(query.id || ""),
+    results: [{
+      type: "article",
+      id: `sudoku-invite-${fromId}`,
+      title: isRussian ? "Пригласить в Sudoku" : "Invite to Sudoku",
+      description: isRussian ? "Отправить другу персональную ссылку" : "Send a personal invite link to a friend",
+      input_message_content: { message_text: message },
+    }],
+    cache_time: 0,
+    is_personal: true,
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const expectedSecret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
@@ -46,6 +86,11 @@ Deno.serve(async (req: Request) => {
     const update = await req.json();
     const updateId = Number(update?.update_id);
     if (!Number.isSafeInteger(updateId) || updateId < 0) return json({ ok: true, ignored: true });
+
+    if (update?.inline_query) {
+      await answerInviteInlineQuery(db, update.inline_query);
+      return json({ ok: true, inline_query_answered: true });
+    }
 
     if (update?.pre_checkout_query) {
       const q = update.pre_checkout_query;
