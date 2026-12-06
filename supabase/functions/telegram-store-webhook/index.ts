@@ -33,8 +33,8 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 async function answerInviteInlineQuery(db: ReturnType<typeof createClient>, query: Record<string, any>) {
   const fromId = String(query.from?.id || "");
   const queryText = typeof query.query === "string" ? query.query.trim() : "";
-  const match = /^invite_([1-9]\\d*)$/.exec(queryText);
-  if (!/^[1-9]\\d*$/.test(fromId) || !match || match[1] !== fromId) {
+  const match = /^invite_([1-9]\d*)$/.exec(queryText);
+  if (!/^[1-9]\d*$/.test(fromId) || !match || match[1] !== fromId) {
     await botApi<boolean>("answerInlineQuery", {
       inline_query_id: String(query.id || ""), results: [], cache_time: 0, is_personal: true,
     });
@@ -54,8 +54,8 @@ async function answerInviteInlineQuery(db: ReturnType<typeof createClient>, quer
   const inviteUrl = `https://t.me/${bot.username}?startapp=ref_${fromId}`;
   const isRussian = String(query.from?.language_code || "").toLowerCase().startsWith("ru");
   const message = isRussian
-    ? `Присоединяйся ко мне в Sudoku! Решай головоломки и соревнуйся со мной.\\n\\nОткрой игру по моей ссылке: ${inviteUrl}`
-    : `Join me on Sudoku! Solve puzzles and compete with me.\\n\\nOpen the game with my invite link: ${inviteUrl}`;
+    ? `Присоединяйся ко мне в Sudoku! Решай головоломки и соревнуйся со мной.\n\nОткрой игру по моей ссылке: ${inviteUrl}`
+    : `Join me on Sudoku! Solve puzzles and compete with me.\n\nOpen the game with my invite link: ${inviteUrl}`;
   await botApi<boolean>("answerInlineQuery", {
     inline_query_id: String(query.id || ""),
     results: [{
