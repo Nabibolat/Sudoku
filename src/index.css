@@ -287,3 +287,7 @@ html.telegram-mini-app,html.telegram-mini-app body,html.telegram-mini-app #root{
 .store-teaser>button{width:32px;height:32px;flex:none;border:1px solid #ffffff20;border-radius:10px;background:#ffffff0d;color:#d8e2f5;display:grid;place-items:center}
 .store-teaser-arrow{width:17px;height:17px;transform:rotate(180deg)}
 @media(max-height:740px){.store-hero{padding:12px;margin-bottom:12px}.store-hero-mark{width:62px;height:62px}.gold-number-card{padding:8px 5px}.gold-number-card strong{font-size:30px}.store-info-card{padding:10px}.store-notice{margin:8px 0 12px}}
+
+/* Correct player entries are locked and visually distinct from original clues. */
+.cell.correct,.cell.selected.correct,.cell.same-number.correct{color:#bd8cff!important;text-shadow:0 0 8px #bd8cff35}
+.hex-cell.correct,.hex-cell.selected.correct{color:#bd8cff!important;text-shadow:0 0 7px #bd8cff35}
